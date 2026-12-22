@@ -1,0 +1,29 @@
+name: Build Tehran map
+on: workflow_dispatch
+permissions:
+  contents: write
+  pages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Extract Tehran
+        run: |
+          gh release download -R protomaps/go-pmtiles -p '*Linux_x86_64.tar.gz' -O - | tar xz -C /tmp pmtiles
+          for i in 1 2 3 4 5 6; do
+            day=$(date -u -d "$i day ago" +%Y%m%d)
+            /tmp/pmtiles extract "https://build.protomaps.com/$day.pmtiles" tehran.pmtiles --bbox=51.0,35.5,51.75,35.87 --maxzoom=15 && break
+          done
+          test -s tehran.pmtiles
+          ls -lh tehran.pmtiles
+      - name: Publish
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add tehran.pmtiles
+          git commit -m "Update Tehran map"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
