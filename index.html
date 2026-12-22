@@ -90,9 +90,25 @@ dialog.drawer{width:min(290px,82vw)}
 .avbtn{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin-bottom:14px;padding:0;background:none;font-size:11.5px;color:var(--red)}.avbtn .ava{width:88px;height:88px;margin:0}.avbtn:active .ava{transform:scale(.95)}
 .picks{grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;gap:12px 8px}.pick{width:100%;max-width:52px;height:auto;aspect-ratio:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style><style>dialog:not(.drawer):has(#rows){height:85dvh}dialog:not(.drawer):has(#rows) .page{flex:1 1 0;touch-action:pan-y}</style></head><body>
+</style><style>dialog:not(.drawer):has(#rows){height:85dvh}dialog:not(.drawer):has(#rows) .page{flex:1 1 0;touch-action:pan-y}
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+body{transition:background-color .4s,color .4s}
+.bar,.btn,.card,.chips span,.page .row,#menu,.back,.avbtn{transition:scale .4s var(--spring),translate .35s var(--ease),transform .3s var(--ease),padding .25s,background-color .35s,color .35s}
+.bar:active,.btn:active,.card:active,.chips label:active span,.back:active,#menu:active{scale:.95;transition-duration:.1s}
+.page .row:active{scale:.98}button.bar:active,.btn:active{transform:none}
+.chips input:checked+span{animation:pop .4s var(--spring)}@keyframes pop{50%{scale:1.07}}
+.cat svg{transition:scale .45s var(--spring)}.cat.sel svg{scale:1.18}.cat:active svg{scale:.9}
+.fold{transition:.45s var(--ease)}
+#hint:not([hidden]),#route:not([hidden]){animation:appear .4s var(--ease)}@keyframes appear{from{opacity:0;scale:.92}}
+dialog[open]::backdrop{animation:fade .35s}dialog.out::backdrop{animation:fade .2s reverse forwards}@keyframes fade{from{opacity:0}}
+.grab,.lh{touch-action:none;cursor:grab}
+@media(max-width:600px){dialog:not(.drawer)[open]{animation:sheetin .5s var(--ease)}dialog:not(.drawer)[open].out{animation:sheetin .22s ease-in reverse forwards}}@keyframes sheetin{from{translate:0 100%}}
+#logo .ltail{transform-origin:222px 319px;animation:sway 4.5s ease-in-out infinite alternate}@keyframes sway{from{rotate:-3deg}to{rotate:4deg}}
+#logo .kit{transform-origin:290px 324px}#logo .earl{transform-origin:282px 156px}#logo .earr{transform-origin:338px 156px}#logo .lid{transform-box:fill-box;transform-origin:center}
+.cat svg{rotate:var(--lean,0deg);transition:scale .45s var(--spring),rotate .55s var(--spring)}
+</style></head><body>
 <main class="app">
-<header><svg id="logo" viewBox="305 150 298 127" role="img" aria-label="PsPs"><path d="M310 277V189a5.5 5.5 0 0 1 11 0v88z" fill="currentColor"/><path d="M352 156l20 12 20-12 1 121h-74z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><g class="eyes" style="fill:var(--bg)"><circle cx="364" cy="190" r="7"/><circle cx="383" cy="190" r="7"/></g><text x="400" y="265" textLength="196" lengthAdjust="spacingAndGlyphs" font-family="Fredoka,sans-serif" font-weight="600" font-size="100" fill="#c63a22">PsPs</text></svg>
+<header><svg id="logo" viewBox="110 105 540 219" role="img" aria-label="PsPs"><clipPath id="lc"><rect y="-99" width="800" height="423"/></clipPath><g clip-path="url(#lc)"><g class="kit" fill="currentColor"><path class="ltail" d="M128 185C152 189 171 204 171 228C171 248 163 260 165 279C167 304 188 319 230 319" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round"/><path class="earl" d="M251 161L259 115Q261 106 268 112L314 161Z"/><path class="earr" d="M310 161L355 113Q363.5 106 363.5 118V161Z"/><path d="M217 330L251 158Q252 152 258 152H363.5V330Z"/><g class="eyes" style="fill:var(--bg)"><circle class="lid" cx="296.5" cy="191" r="15.5"/><circle class="lid" cx="337.5" cy="191" r="15.5"/></g></g></g><text x="385" y="303" textLength="253" lengthAdjust="spacingAndGlyphs" font-family="Fredoka,sans-serif" font-weight="600" font-size="121" fill="#c63a22">PsPs</text></svg>
 <button id="menu" aria-label="منو"><i></i><i></i><i></i></button></header>
 <button class="bar tag" id="tag"><span>If you see me, <b>PsPs</b> me!</span></button>
 <div class="mapbox"><div id="map"></div><div id="route" hidden><span></span><button id="end">پایان مسیر</button></div><div id="hint" hidden>محل گربه را روی نقشه لمس کن</div></div>
@@ -198,11 +214,13 @@ map.once('load',()=>setTimeout(()=>map.getContainer().querySelector('.maplibregl
 if(location.protocol.startsWith('http'))setTimeout(()=>{if(!styled)map.setStyle({version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© OpenStreetMap contributors'}},layers:[{id:'osm',type:'raster',source:'osm'}]})},10000)}catch(e){map=null;document.querySelector('#map').insertAdjacentHTML('beforeend','<p dir="rtl" style="padding:24px;text-align:center">نقشه روی این مرورگر اجرا نشد. لینک را در Chrome یا Safari باز کن.</p>')}
 const km=(a,b)=>Math.hypot((a.lat-b.lat)*111,(a.lng-b.lng)*90);
 const origin=()=>me||(map?map.getCenter():{lat:35.706,lng:51.399});
-function draw(){marks.forEach(m=>m.remove());marks=all().map(c=>{const b=document.createElement('button');b.className='cat'+(c.id===sel?' sel':'');b.dataset.id=c.id;b.setAttribute('aria-label',c.name);b.innerHTML=art(c.type,.34);if(c.urgent)b.classList.add('urg');if(going(info(c.id)))b.classList.add('going');b.onclick=e=>{e.stopPropagation();if(!picking)open_(c.id)};
-if(map)return new maplibregl.Marker({element:b,anchor:'bottom'}).setLngLat([c.lng,c.lat]).addTo(map);
-b.style.cssText=`position:absolute;left:${50+(c.lng-51.399)/.022*40}%;top:${50-(c.lat-35.706)/.018*40}%;translate:-50% -50%`;$('#map').append(b);return b});cards()}
+function draw(){const M=draw.m||=new Map,L=all(),ids=new Set(L.map(c=>c.id));
+M.forEach((m,id)=>{if(!ids.has(id)){m.remove();M.delete(id)}});
+L.forEach(c=>{let m=M.get(c.id);if(!m){const b=document.createElement('button');b.className='cat';b.dataset.id=c.id;b.setAttribute('aria-label',c.name);b.innerHTML=art(c.type,.34);b.querySelectorAll('.tail,.eye').forEach(n=>n.style.animationDelay=-Math.random()*4+'s');b.onclick=e=>{e.stopPropagation();if(!picking)open_(c.id)};
+if(map)m=new maplibregl.Marker({element:b,anchor:'bottom'}).setLngLat([c.lng,c.lat]).addTo(map);else{b.style.cssText=`position:absolute;left:${50+(c.lng-51.399)/.022*40}%;top:${50-(c.lat-35.706)/.018*40}%;translate:-50% -50%`;$('#map').append(b);m=b}M.set(c.id,m)}
+const el=m.getElement?m.getElement():m;el.classList.toggle('sel',c.id===sel);el.classList.toggle('urg',!!c.urgent);el.classList.toggle('going',!!going(info(c.id)))});marks=[...M.values()];cards()}
 const dist=c=>{const d=km(c,origin());return d<1?(Math.round(d*100)*10).toLocaleString('fa-IR')+' متر':(Math.round(d*10)/10).toLocaleString('fa-IR')+' کیلومتر'},nearest=()=>{const o=origin();return all().sort((a,b)=>km(a,o)-km(b,o))};
-function cards(){$('#cards').innerHTML=nearest().slice(0,3).map((c,i)=>`<button class="card${c.urgent?' red':''}" data-id="${esc(c.id)}" style="animation-delay:${i*70}ms"><span class="a">${art(c.type,.3)}</span><b>${esc(c.name)}</b><small>${dist(c)}</small></button>`).join('')}
+function cards(){const h=nearest().slice(0,3).map((c,i)=>`<button class="card${c.urgent?' red':''}" data-id="${esc(c.id)}" style="animation-delay:${i*70}ms"><span class="a">${art(c.type,.3)}</span><b>${esc(c.name)}</b><small>${dist(c)}</small></button>`).join('');if(h!==cards.h)$('#cards').innerHTML=cards.h=h}
 function list(){show('<h2>گربه‌های نزدیک</h2><div id="rows"></div>');const h=sheet.querySelector('h2');h.className='lh';sheet.insertBefore(h,sheet.querySelector('.page'));rows()}
 function rows(){$('#rows').innerHTML=nearest().map(c=>`<button class="row" data-cat="${esc(c.id)}"><span class="a${c.urgent?' red':''}">${art(c.type,.27)}</span><span>${esc(c.name)}<br><small>${dist(c)}</small></span>${c.urgent?'<b class="end red">فوری</b>':going(info(c.id))?'<small class="end">در راه</small>':''}</button>`).join('');$('#rows').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>open_(b.dataset.cat))}
 $('#cards').onclick=e=>{const b=e.target.closest('.card');if(b)open_(b.dataset.id)};
@@ -215,7 +233,7 @@ sheet.onclick=e=>{if(e.target===sheet||e.target.closest('.grab'))hide()};sheet.o
 sheet.ontouchstart=e=>touch={x:e.touches[0].clientX,y:e.touches[0].clientY,edge:!!e.target.closest('.grab,.lh')||(e.touches[0].clientY-sheet.getBoundingClientRect().top<64&&!sheet.querySelector('.page')?.scrollTop),top:sheet.querySelector('.page')?.scrollTop||0};
 sheet.ontouchend=e=>{const t=e.changedTouches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;if(sheet.classList.contains('drawer')?dx>70&&dx>Math.abs(dy):dy>70&&touch.edge&&dy>Math.abs(dx))hide()};
 const chips=(k,list,type='radio',d={})=>`<div class="chips">${list.map(([v,t])=>`<label><input type="${type}" name="${k}" value="${v}" ${[].concat(d[k]??[]).includes(String(v))?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
-function open_(id){const c=find(id);if(!c)return;meow(c.type%6);sel=id;draw();const el=$(`.cat[data-id="${CSS.escape(id)}"]`);if(el)hop(el);map?.easeTo({center:[c.lng,c.lat]});detail(c)}
+function open_(id){const c=find(id);if(!c)return;meow(c.type%6);sel=id;draw();const el=$(`.cat[data-id="${CSS.escape(id)}"]`);if(el)hop(el);map?.easeTo({center:[c.lng,c.lat],duration:800,easing:t=>1-(1-t)**3});detail(c)}
 function detail(c){const x=info(c.id),g=going(x),last=x.log[0],own=mine.includes(c),what=l=>(l.what||[]).map(n=>NEEDS[n]).filter(Boolean).join('، ')||'سر زدن';
 show(`<div class="dh"><span class="a${c.urgent?' red':''}">${art(c.type,.3)}</span><div><h2>${esc(c.name)}</h2><small>${esc(c.condition)}${c.urgent?' · فوری':''}${String(c.id).startsWith('sample')?' · نمونه':''}</small></div></div>${String(c.photo).startsWith('data:image/')?`<img class="big" src="${esc(c.photo)}" alt="">`:''}
 <div class="stat"><div><small>کمک در راه</small><b class="${g?'go':''}">${g?(g.me?'تو در راهی':'یک نفر در راه است')+' · '+rel(g.at):'کسی در راه نیست'}</b></div><div><small>آخرین رسیدگی</small><b>${last?rel(last.at)+' · '+what(last):'هنوز ثبت نشده'}</b></div></div>
@@ -242,7 +260,7 @@ async function drawRoute(a,c){endRoute();const n=run;say('در حال پیدا �
 try{const stop=new AbortController();setTimeout(()=>stop.abort(),8000);const j=await(await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${a.lng},${a.lat};${c.lng},${c.lat}?overview=full&geometries=geojson`,{signal:stop.signal})).json(),r=j.routes[0];line=r.geometry.coordinates;m=r.distance;sec=r.duration;ok=true}catch(e){}
 if(n!==run)return;const far=m<1000?fa(Math.round(m/10)*10)+' متر':fa(Math.round(m/100)/10)+' کیلومتر';say(ok?`${c.name} · ${fa(Math.max(1,Math.round(sec/60)))} دقیقه پیاده · ${far}`:`مسیر خیابانی در دسترس نیست · فاصلهٔ مستقیم ${far}`);if(!map)return;
 const dot=document.createElement('div');dot.className='medot';startDot=new maplibregl.Marker({element:dot}).setLngLat(line[0]).addTo(map);
-const paint=()=>{if(n!==run||map.getSource('route'))return;map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:line}}});map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':4,'line-color':'#111','line-dasharray':ok?[1,0]:[1,2]}})};styled?paint():map.once('style.load',paint);
+const paint=()=>{if(n!==run||map.getSource('route'))return;setTimeout(()=>grow(line,n));map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:line}}});map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':4,'line-color':'#111','line-dasharray':ok?[1,0]:[1,2]}})};styled?paint():map.once('style.load',paint);
 map.fitBounds(line.reduce((b,v)=>b.extend(v),new maplibregl.LngLatBounds(line[0],line[0])),{padding:55,maxZoom:16})}
 $('#end').onclick=endRoute;
 let tg=0;$('#tag').onclick=e=>{tg=(tg+1)%3;const t=e.currentTarget.firstElementChild;t.innerHTML=`If you ${['see me','love me','care about me'][tg]}, <b>PsPs</b> me${tg?'.':'!'}`;t.animate([{translate:'0 16px',opacity:0},{translate:'0 0',opacity:1}],{duration:380,easing:'cubic-bezier(.22,1,.36,1)'})};
@@ -278,14 +296,14 @@ let avatar='';try{avatar=localStorage.getItem('psps-avatar')||''}catch(e){}
 const AV=[[0,'#c63a22','#eaeaea'],[1,'#333333','#eaeaea'],[2,'#ffffff','#333333'],[3,'#333333','#c63a22'],[4,'#e8b04b','#333333'],[5,'#6d7f99','#ffffff'],[2,'#e9a6a0','#333333']],face=([t,bg,fg])=>`<span class="face" style="background:${bg};color:${fg};--eye:${bg}">${art(t,.4)}</span>`;
 const PAL=AV.slice(0,7).map(v=>v.slice(1));for(let k=0;AV.length<24;k++){const v=[(k*5+3)%6,...PAL[(k+4)%7]];if(!AV.some(o=>o+''===v+''))AV.push(v)}
 const av=()=>/^p\d+$/.test(avatar)&&AV[+avatar.slice(1)]?face(AV[+avatar.slice(1)]):avatar.startsWith('data:image/')?`<img src="${esc(avatar)}" alt="">`:ic('user');
-function menu(){show(`<div class="me"><span class="ava">${av()}</span><h2>${esc(profile)||'PsPs'}</h2></div>${row('prof','پروفایل من','user')}${row('learn','چطور آدمیوزاد باشیم','heart')}${sw('mode','حالت تیره','moon',dark())}${sw('snd','صدا','sound',!muted)}`,true);
-$('#prof').onclick=prof;$('#learn').onclick=learn;$('#mode').onchange=e=>{document.documentElement.classList.toggle('dark',e.target.checked);store('psps-theme',e.target.checked?'dark':'light')};$('#snd').onchange=e=>{muted=!e.target.checked;store('psps-muted',muted?'1':'0')}}
-function prof(){show(`${head('پروفایل من')}<button class="avbtn" id="pickav"><span class="ava">${av()}</span>تغییر آواتار</button><input id="nm" maxlength="30" placeholder="اسم تو" value="${esc(profile)}"><div class="stat"><div><b>${fa(mine.length)}</b><small>گربهٔ ثبت‌شده</small></div><div><b>${fa(Object.values(care).flatMap(v=>v.log).length)}</b><small>رسیدگی</small></div></div><h3>گربه‌های من</h3>${mine.map(c=>`<button class="row" data-cat="${esc(c.id)}">${art(c.type,.2)}${esc(c.name)}<small class="end">${st(c.id)}</small></button>`).join('')||'<p>هنوز گربه‌ای ثبت نکرده‌ای.</p>'}`,true);
+function menu(){show(`<div class="me"><span class="ava">${av()}</span><h2>${esc(profile)||'PsPs'}</h2></div>${row('prof','<bdi>hero profile</bdi>','user')}${row('learn','<bdi>how to be a cat hero</bdi>','heart')}${sw('mode','<bdi id="ml">too '+(dark()?'dark':'bright')+'?</bdi>','moon',dark())}${sw('snd','<bdi>meow or no meow?</bdi>','sound',!muted)}`,true);
+$('#prof').onclick=prof;$('#learn').onclick=learn;$('#mode').onchange=e=>{document.documentElement.classList.toggle('dark',e.target.checked);store('psps-theme',e.target.checked?'dark':'light');const l=$('#ml');l.textContent=e.target.checked?'too dark?':'too bright?';calm()||l.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],300)};$('#snd').onchange=e=>{muted=!e.target.checked;store('psps-muted',muted?'1':'0')}}
+function prof(){show(`${head('<bdi>hero profile</bdi>')}<button class="avbtn" id="pickav"><span class="ava">${av()}</span>تغییر آواتار</button><input id="nm" maxlength="30" placeholder="اسم تو" value="${esc(profile)}"><div class="stat"><div><b>${fa(mine.length)}</b><small>گربهٔ ثبت‌شده</small></div><div><b>${fa(Object.values(care).flatMap(v=>v.log).length)}</b><small>رسیدگی</small></div></div><h3>گربه‌های من</h3>${mine.map(c=>`<button class="row" data-cat="${esc(c.id)}">${art(c.type,.2)}${esc(c.name)}<small class="end">${st(c.id)}</small></button>`).join('')||'<p>هنوز گربه‌ای ثبت نکرده‌ای.</p>'}`,true);
 $('#pickav').onclick=picker;$('#back').onclick=menu;$('#nm').oninput=e=>store('psps-name',profile=e.target.value);sheet.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>open_(b.dataset.cat))}
 function picker(){show(`${head('انتخاب آواتار')}<div class="picks">${AV.map((v,n)=>`<button class="pick" data-av="p${n}" aria-label="آواتار ${fa(n+1)}" aria-pressed="${avatar==='p'+n}">${face(v)}</button>`).join('')}<label class="pick up" aria-label="عکس خودت">${ic('cam')}<input id="avf" type="file" accept="image/*" hidden></label></div>`,true);
 const set=v=>{store('psps-avatar',avatar=v);prof()};$('#back').onclick=prof;sheet.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>set(b.dataset.av));
 $('#avf').onchange=async e=>{try{const i=await createImageBitmap(e.target.files[0]),m=Math.min(i.width,i.height),v=document.createElement('canvas');v.width=v.height=240;v.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,240,240);set(v.toDataURL('image/jpeg',.8))}catch(x){alert('این عکس باز نشد.')}}}
-function learn(){show(head('چطور آدمیوزاد باشیم')+[
+function learn(){show(head('<bdi>how to be a cat hero</bdi>')+[
 ['آب و غذا','آب تازه و غذای گربه یا مرغ پختهٔ بی‌نمک و بی‌استخوان بده. شیر گاو، پیاز، سیر و شکلات نه. بعدش ظرف و پسماند را جمع کن.'],
 ['نزدیک شدن','آرام بنشین، آهسته پلک بزن و بگذار خودش بیاید. به‌زور بغلش نکن.'],
 ['گربهٔ زخمی یا بی‌حال','همان روز با دامپزشک تماس بگیر و داروی انسانی نده. اگر گاز گرفت یا چنگ زد، زخم را ۱۵ دقیقه با آب و صابون بشور و فوراً به مرکز درمانی برو (خطر هاری).'],
@@ -295,6 +313,54 @@ function learn(){show(head('چطور آدمیوزاد باشیم')+[
 $('#back').onclick=menu;sheet.querySelectorAll('.acc').forEach(a=>a.querySelector('.row').onclick=()=>{const on=!a.classList.contains('on');sheet.querySelectorAll('.acc').forEach(b=>{const v=b===a&&on;b.classList.toggle('on',v);b.querySelector('.fold').classList.toggle('open',v);b.querySelector('.row').setAttribute('aria-expanded',v)})})}
 $('#menu').onclick=menu;
 $('#logo').onclick=()=>document.querySelectorAll('.cat').forEach(hop);
-addEventListener('pointermove',e=>document.querySelectorAll('.cat,#logo').forEach(el=>{const r=el.getBoundingClientRect(),x=e.clientX-r.x-r.width/2,y=e.clientY-r.y-r.height/2,d=Math.hypot(x,y)||1;el.querySelector('.eyes').style.transform=`translate(${x/d*4}px,${y/d*3}px)`}));
+const look=(e=>document.querySelectorAll('.cat,#logo').forEach(el=>{const r=el.getBoundingClientRect(),x=e.clientX-r.x-r.width/2,y=e.clientY-r.y-r.height/2,d=Math.hypot(x,y)||1;el.querySelector('.eyes').style.transform=`translate(${x/d*(el.id==='logo'?9:4)}px,${y/d*(el.id==='logo'?7:3)}px)`}));
 draw();
+
+/* motion */
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,EASE='cubic-bezier(.22,1,.36,1)';
+addEventListener('pointermove',look);addEventListener('pointerdown',look);
+const stagger=q=>calm()||document.querySelectorAll(q).forEach((el,i)=>el.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:420,delay:Math.min(i,8)*45,easing:EASE,fill:'backwards'}));
+const show0=show;show=(h,drawer)=>{const same=sheet.open&&!sheet.classList.contains('out')&&sheet.classList.contains('drawer')===!!drawer,h0=same?sheet.offsetHeight:0;sheet.style.cssText='';show0(h,drawer);
+queueMicrotask(()=>{if(drawer)stagger('#sheet .page>*');else if(same&&!calm()){const h1=sheet.offsetHeight;if(Math.abs(h1-h0)>2)sheet.animate([{height:h0+'px'},{height:h1+'px'}],{duration:400,easing:EASE})}})};
+const list0=list;list=()=>{list0();stagger('#rows .row')};
+/* sheets follow the finger */
+sheet.addEventListener('touchstart',()=>{sheet.style.transition='none';touch.t=Date.now();touch.v=0},{passive:true});
+sheet.ontouchmove=e=>{const d=sheet.classList.contains('drawer'),p=e.touches[0],x=p.clientX-touch.x,y=p.clientY-touch.y,v=d?x:y;
+if(!touch.v&&!(v>8&&(d?x>Math.abs(y):touch.edge&&y>Math.abs(x))))return;touch.v=Math.max(.1,v);sheet.style.translate=d?`${touch.v}px 0`:`0 ${touch.v}px`};
+sheet.ontouchend=sheet.ontouchcancel=()=>{const v=touch?.v,d=sheet.classList.contains('drawer');if(!v)return;const out=v>100||(v>30&&v/(Date.now()-touch.t)>.5);
+sheet.style.transition=`translate ${out?'.22s ease-in':'.45s '+EASE}`;sheet.style.translate=out?(d?'110% 0':'0 110%'):'';if(out)closing=setTimeout(()=>{sheet.close();sheet.style.cssText=''},220);touch.v=0};
+/* route draws itself */
+function grow(line,n){const src=map.getSource('route');if(!src||calm()||line.length<2)return;const len=[0];for(let i=1;i<line.length;i++)len.push(len[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));
+const set=c=>src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}),t0=performance.now();set([line[0],line[0]]);
+const step=now=>{if(n!==run)return;const p=Math.min(1,Math.max(0,(now-t0)/1100)),at=len.at(-1)*(1-(1-p)**3);let i=1;while(i<line.length-1&&len[i]<at)i++;const f=(at-len[i-1])/(len[i]-len[i-1]||1),a=line[i-1],b=line[i];
+set(p<1?[...line.slice(0,i),[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]]:line);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+
+/* playful cats */
+const Q=q=>[...document.querySelectorAll(q)],T=(...v)=>v.map(transform=>({transform}));
+const mv=(els,k,d,o)=>calm()?[]:els.filter(Boolean).map(e=>e.animate(k,{duration:d,easing:'ease-in-out',...o}));
+const blink=()=>mv(Q('#logo .lid'),T('scaleY(1)','scaleY(.08)','scaleY(1)'),180);
+const flick=()=>mv(Q('#logo .ltail'),T('none','rotate(-17deg)','rotate(10deg)','rotate(-4deg)','none'),1100);
+const ear=()=>mv(Q(Math.random()<.5?'#logo .earl':'#logo .earr'),T('none','rotate(-14deg)','rotate(3deg)','rotate(-8deg)','none'),440);
+const kf=(a)=>a.map(([offset,transform])=>({offset,transform}));
+const gaze=(v,d,q='#logo .eyes')=>mv(Q(q),kf([[0,'translate(0,0)'],[.2,v],[.8,v],[1,'translate(0,0)']]),d);
+const TRICKS={
+peek:[2400,()=>{mv(Q('#logo .kit'),kf([[0,'translateY(0)'],[.13,'translateY(225px)'],[.32,'translateY(225px)'],[.44,'translateY(108px)'],[.76,'translateY(108px)'],[.9,'translateY(-14px)'],[1,'translateY(0)']]),2400);
+mv(Q('#logo .eyes'),kf([[0,'translate(0,0)'],[.45,'translate(0,0)'],[.52,'translate(-10px,0)'],[.6,'translate(-10px,0)'],[.66,'translate(10px,0)'],[.75,'translate(10px,0)'],[1,'translate(0,0)']]),2400)}],
+startle:[650,()=>{mv(Q('#logo .kit'),T('none','scale(1.08,.87)','translateY(-30px) scale(.94,1.08)','scale(1.06,.93)','none'),650);mv(Q('#logo .lid'),T('scale(1)','scale(1.3)','scale(1.3)','scale(1)'),650);ear();flick()}],
+lean:[1700,()=>{mv(Q('#logo .kit'),kf([[0,'rotate(0)'],[.14,'rotate(-4deg)'],[.36,'rotate(11deg)'],[.76,'rotate(11deg)'],[1,'rotate(0)']]),1700);gaze('translate(10px,6px)',1700)}],
+slow:[1500,()=>mv(Q('#logo .lid'),kf([[0,'scaleY(1)'],[.35,'scaleY(.08)'],[.65,'scaleY(.08)'],[1,'scaleY(1)']]),1500)]};
+let busy=0,last=Date.now(),nap=[],prev='';
+const act=n=>{if(Date.now()<busy)return;busy=Date.now()+TRICKS[n][0];TRICKS[n][1]()};
+const wig=(el,jump=Math.random()<.5)=>mv([el],jump?T('none','scale(1.12,.86)','translateY(-10px) scale(.93,1.08)','scale(1.08,.92)','none'):T('none','rotate(-10deg)','rotate(9deg)','rotate(-4deg)','none'),700);
+$('#logo').addEventListener('click',()=>{const L=Object.keys(TRICKS).filter(k=>k!==prev);act(prev=prev?L[Math.random()*L.length|0]:'peek')});
+$('#psps').addEventListener('click',()=>{busy=Date.now()+900;mv(Q('#logo .kit'),T('none','scale(1.06,.9)','translateY(-20px) scale(.96,1.05)','none'),650);gaze('translate(0,13px)',1300);gaze('translate(0,9px)',1300,'.cat .eyes');flick()});
+$('#tag').addEventListener('click',()=>{busy=0;act(['startle','slow','lean'][tg])});
+addEventListener('pointerdown',e=>{last=Date.now();if(nap.length){nap.forEach(a=>a.cancel());nap=[];act('startle')}
+const t=e.target.closest?.('.card,.row,.pick');if(t)wig(t.querySelector('.a svg,.face svg'),true)},true);
+const detail0=detail;detail=c=>{detail0(c);wig($('.dh .a svg'),true)};
+if(map){let lx;const lean=v=>$('#map').style.setProperty('--lean',v+'deg');
+map.on('movestart',()=>lx=map.getCenter().lng);map.on('move',()=>{const x=map.getCenter().lng,d=(x-lx)*512*2**map.getZoom()/360;lx=x;if(!calm())lean(Math.max(-16,Math.min(16,d*.7)))});map.on('moveend',()=>lean(0))}
+(function idle(){setTimeout(()=>{if(!document.hidden&&!nap.length&&Date.now()>busy){
+if(Date.now()-last>30000)nap=mv(Q('#logo .lid'),T('scaleY(1)','scaleY(.12)'),1800,{fill:'forwards'});
+else{[blink,blink,flick,ear][Math.random()*4|0]();const all_=Q('.cat svg');wig(all_[Math.random()*all_.length|0])}}idle()},1800+Math.random()*2600)})();
 </script></body></html>
